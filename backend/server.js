@@ -184,18 +184,17 @@ function evaluate(teams, cfg, ext) {
 }
 
 /* ---------- 硬规则：最高分选手与最低分选手不能同队 ---------- */
-// 分数档位 >= 3 时：任何一队都不许同时出现「最高分档」和「最低分档」的人
-// 只有 2 档分数时（例如全队只有 5 分和 9 分）：退化为「最高分代表与最低分代表不同队」，避免与均衡目标直接冲突
+// 取一名最高分代表与一名最低分代表（同分时随机抽一人），要求两人不在同一队。
+// 不做「所有最高分档都不许碰到最低分档」那种更严的版本：当真有人并列最高/最低时，
+// 那样的约束会逼出「一队全高分、一队全低分」的极端分法，反而和均衡目标冲突。
 function extremesOf(items) {
   let hi = -Infinity;
   let lo = Infinity;
-  const set = new Set();
   for (const it of items) {
     if (it.score > hi) hi = it.score;
     if (it.score < lo) lo = it.score;
-    set.add(it.score);
   }
-  return { hi, lo, levels: set.size, strict: set.size >= 3 && hi > lo };
+  return { hi, lo, strict: false };
 }
 
 function countViolations(teams, cfg, ext) {
@@ -203,22 +202,6 @@ function countViolations(teams, cfg, ext) {
   const isHi = (s) => s >= ext.hi - 1e-9;
   const isLo = (s) => s <= ext.lo + 1e-9;
 
-  if (ext.strict) {
-    let v = 0;
-    for (const t of teams) {
-      let hasHi = false;
-      let hasLo = false;
-      for (const p of t) {
-        const s = scoreOf(p, cfg);
-        if (isHi(s)) hasHi = true;
-        if (isLo(s)) hasLo = true;
-      }
-      if (hasHi && hasLo) v++;
-    }
-    return v;
-  }
-
-  // 两档分数：只要求一名最高分和一名最低分不在同一队
   let hiTeam = -1;
   let loTeam = -1;
   teams.forEach((t, i) => {
@@ -262,6 +245,42 @@ function randomTeams(items, T, S) {
   return teams;
 }
 
+// 定向修补：为了让「最高分与最低分不同队」这条硬规则一定成立，
+// 在所有两两交换里挑一个让整体代价最小的（优先消违规，其次压极差）
+function repairExtremes(teams, cfg, ext) {
+  if (!(ext.hi > ext.lo)) return false;
+  let moved = false;
+  for (let guard = 0; guard < 60; guard++) {
+    if (countViolations(teams, cfg, ext) === 0) break;
+    const cur = evaluate(teams, cfg, ext);
+    let bestSwap = null;
+    for (let a = 0; a < teams.length; a++) {
+      for (let b = 0; b < teams.length; b++) {
+        if (a === b) continue;
+        for (let i = 0; i < teams[a].length; i++) {
+          for (let j = 0; j < teams[b].length; j++) {
+            const tmp = teams[a][i];
+            teams[a][i] = teams[b][j];
+            teams[b][j] = tmp;
+            const ev = evaluate(teams, cfg, ext);
+            if (ev.cost < cur.cost - 1e-9 && (!bestSwap || ev.cost < bestSwap.cost - 1e-9)) {
+              bestSwap = { a, i, b, j, cost: ev.cost };
+            }
+            teams[b][j] = teams[a][i];
+            teams[a][i] = tmp;
+          }
+        }
+      }
+    }
+    if (!bestSwap) break;
+    const tmp = teams[bestSwap.a][bestSwap.i];
+    teams[bestSwap.a][bestSwap.i] = teams[bestSwap.b][bestSwap.j];
+    teams[bestSwap.b][bestSwap.j] = tmp;
+    moved = true;
+  }
+  return moved;
+}
+
 function runDraw(cfg, pool, avoidSig) {
   const T = cfg.teamCount;
   const S = cfg.teamSize;
@@ -281,7 +300,7 @@ function runDraw(cfg, pool, avoidSig) {
       let cur = evaluate(teams, cfg, ext);
       let iter = 0;
 
-      while (iter < ITER_LIMIT && cur.range > 0) {
+      while (iter < ITER_LIMIT && (cur.violations > 0 || cur.range > 0)) {
         iter++;
         const a = Math.floor(Math.random() * T);
         const b = Math.floor(Math.random() * T);
@@ -294,7 +313,14 @@ function runDraw(cfg, pool, avoidSig) {
         const tmp = ta[i]; ta[i] = tb[j]; tb[j] = tmp;
         const ev = evaluate(teams, cfg, ext);
         if (ev.cost < cur.cost - 1e-9) cur = ev;
+        else if (Math.abs(ev.cost - cur.cost) <= 1e-9 && Math.random() < 0.35) cur = ev; // 等分时随机漂移，打散同分组合
         else { const back = ta[i]; ta[i] = tb[j]; tb[j] = back; }
+      }
+
+      // 收尾修补：还有违规（最高分与最低分同队）就定向交换修掉
+      if (cur.violations > 0) {
+        const fix = repairExtremes(teams, cfg, ext);
+        if (fix) cur = evaluate(teams, cfg, ext);
       }
 
       if (!best || cur.cost < bestEval.cost - 1e-9) {
