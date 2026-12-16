@@ -183,10 +183,17 @@ function evaluate(teams, cfg, ext) {
   };
 }
 
-/* ---------- 硬规则：最高分选手与最低分选手不能同队 ---------- */
-// 取一名最高分代表与一名最低分代表（同分时随机抽一人），要求两人不在同一队。
-// 不做「所有最高分档都不许碰到最低分档」那种更严的版本：当真有人并列最高/最低时，
-// 那样的约束会逼出「一队全高分、一队全低分」的极端分法，反而和均衡目标冲突。
+/* ---------- 硬规则：并列最高分的人不能同队，并列最低分的人也不能同队 ---------- */
+// 例：有 3 个人都是 9 分（全场最高）→ 这 3 个人必须分在 3 个不同的队伍里
+// 若人数超过队数（必然无法完全拆开），则按「最少冲突对数」为下限，其余继续追求均衡
+function minPairsFor(n, T) {
+  if (n <= 1) return 0;
+  const q = Math.floor(n / T);
+  const r = n % T;
+  const c2 = (x) => (x * (x - 1)) / 2;
+  return r * c2(q + 1) + (T - r) * c2(q);
+}
+
 function extremesOf(items) {
   let hi = -Infinity;
   let lo = Infinity;
@@ -194,24 +201,31 @@ function extremesOf(items) {
     if (it.score > hi) hi = it.score;
     if (it.score < lo) lo = it.score;
   }
-  return { hi, lo, strict: false };
+  let hiCount = 0;
+  let loCount = 0;
+  for (const it of items) {
+    if (it.score >= hi - 1e-9) hiCount++;
+    if (it.score <= lo + 1e-9) loCount++;
+  }
+  return { hi, lo, hiCount, loCount, strict: false };
 }
 
 function countViolations(teams, cfg, ext) {
   if (!(ext.hi > ext.lo)) return 0;
-  const isHi = (s) => s >= ext.hi - 1e-9;
-  const isLo = (s) => s <= ext.lo + 1e-9;
-
-  let hiTeam = -1;
-  let loTeam = -1;
-  teams.forEach((t, i) => {
+  const T = teams.length;
+  let pairs = 0;
+  for (const t of teams) {
+    let h = 0;
+    let l = 0;
     for (const p of t) {
       const s = scoreOf(p, cfg);
-      if (isHi(s) && hiTeam < 0) hiTeam = i;
-      if (isLo(s) && loTeam < 0) loTeam = i;
+      if (s >= ext.hi - 1e-9) h++;
+      if (s <= ext.lo + 1e-9) l++;
     }
-  });
-  return hiTeam >= 0 && hiTeam === loTeam ? 1 : 0;
+    pairs += (h * (h - 1)) / 2 + (l * (l - 1)) / 2;
+  }
+  const floorPairs = minPairsFor(ext.hiCount, T) + minPairsFor(ext.loCount, T);
+  return Math.max(0, pairs - floorPairs);
 }
 
 function shuffleInPlace(arr) {
@@ -568,8 +582,10 @@ app.post('/api/draw', (req, res) => {
       signature: result.signature,
       topScore: result.ext.hi,
       lowScore: result.ext.lo,
+      topCount: result.ext.hiCount,
+      lowCount: result.ext.loCount,
       extremesSeparated: result.constraintMet,
-      rule: result.ext.strict ? 'strict' : 'pair'
+      rule: 'split-ties'
     }
   };
   data.config.locked = false;
