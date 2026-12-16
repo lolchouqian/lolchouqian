@@ -440,7 +440,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       + '<span class="badge b-' + st.rating.level + '">' + esc(st.rating.label) + '</span></div></div>'
       + '</div>';
     if (d.meta && d.meta.extremesSeparated) {
-      html += '<p class="hint" style="margin-top:10px">已按规则分配：最高分（' + fmt(d.meta.topScore) + ' 分）与最低分（' + fmt(d.meta.lowScore) + ' 分）的选手不在同一队。</p>';
+      html += '<p class="hint" style="margin-top:10px">同分拆队：最高分 ' + fmt(d.meta.topScore) + ' 分共 ' + (d.meta.topCount || 1) + ' 人、最低分 ' + fmt(d.meta.lowScore) + ' 分共 ' + (d.meta.lowCount || 1) + ' 人，已分在不同队伍。</p>';
     }
 
     html += '<div class="teams">';
@@ -581,7 +581,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       + '<button class="btn" id="btnAllDefault">全部按默认分</button>'
       + '<button class="btn danger" id="btnClear" style="margin-left:auto">清空所有数据</button>'
       + '</div>'
-      + '<p class="hint" style="margin-top:10px">抽签规则：分数降序蛇形分配 → 50 次随机重启，每次最多 5000 次交换尝试，先压平各队总分极差方差。硬性要求：最高分与最低分选手不能分到同一队。点「重新抽签」会重新打乱同分选手的分队。</p>'
+      + '<p class="hint" style="margin-top:10px">抽签规则：分数降序蛇形分配 → 50 次随机重启，每次最多 5000 次交换尝试，先压平各队总分极差再压方差。硬性要求：分数相同且并列最高／并列最低的选手不能同队（人多到拆不开时按最少冲突处理）。点「重新抽签」会重新打乱同分选手的分队。</p>'
       + '</div>';
 
     html += '<div class="card" style="margin-top:14px"><div class="cardhead"><h2>选手与定分</h2><span class="spacer"></span>'
@@ -748,7 +748,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
     L.push('———————————————');
     L.push('最高 ' + fmt(st.max) + ' ｜ 最低 ' + fmt(st.min) + ' ｜ 分差 ' + fmt(st.range) + ' ｜ 均值 ' + fmt(st.mean));
     L.push('均衡度：' + st.rating.label.replace(/\s/g, '') + '（分差占均值 ' + (st.ratio * 100).toFixed(1) + '%）');
-    if (d.meta && d.meta.extremesSeparated) L.push('分配规则：最高分与最低分选手已分在不同队');
+    if (d.meta && d.meta.extremesSeparated) L.push('同分拆队：最高分与最低分的并列选手已分在不同队伍');
     return L.join('\n');
   }
 
