@@ -104,7 +104,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .b-ok{background:rgba(224,162,74,.14);color:#e8b76a;border:1px solid rgba(224,162,74,.4)}
 .b-bad{background:rgba(224,90,90,.14);color:#f08b8b;border:1px solid rgba(224,90,90,.45)}
 
-.prow{display:grid;grid-template-columns:26px 1fr 1fr 78px 34px;gap:8px;align-items:center;padding:7px 8px;border-radius:9px;border:1px solid transparent}
+.prow{display:grid;grid-template-columns:26px 1fr 78px 34px;gap:8px;align-items:center;padding:7px 8px;border-radius:9px;border:1px solid transparent}
 .prow.head{font-size:11.5px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line);border-radius:0;padding-bottom:6px}
 .prow+.prow{border-top:1px solid rgba(36,51,73,.5)}
 .prow.unscored{background:rgba(224,162,74,.07);border-color:rgba(224,162,74,.25)}
@@ -144,9 +144,9 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   .topbar-in{padding:8px 12px;gap:8px}
   .tabs{margin-left:0;width:100%;justify-content:space-between}
   .tab{flex:1;text-align:center;padding:7px 4px;font-size:13px}
-  .prow{grid-template-columns:20px 1fr 1fr;grid-template-areas:"i nick gid" "i sc del";gap:6px 8px;padding:9px 8px;background:#0b1320;border:1px solid var(--line);margin-bottom:7px;border-radius:10px}
+  .prow{grid-template-columns:20px 1fr 74px 30px;grid-template-areas:"i nick sc del";gap:6px 8px;padding:9px 8px;background:#0b1320;border:1px solid var(--line);margin-bottom:7px;border-radius:10px}
   .prow.head{display:none}
-  .prow .c-i{grid-area:i}.prow .c-nick{grid-area:nick}.prow .c-gid{grid-area:gid}
+  .prow .c-i{grid-area:i}.prow .c-nick{grid-area:nick}
   .prow .c-sc{grid-area:sc}.prow .c-del{grid-area:del;justify-self:end}
   .stats{grid-template-columns:repeat(2,1fr)}
   .teams{grid-template-columns:1fr}
@@ -175,7 +175,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   <section class="view on" id="view-register">
     <div class="hero">
       <h1>内战报名</h1>
-      <p>填昵称和游戏ID就行，游戏ID不能重复。</p>
+      <p>填个昵称就行，昵称不能重复。</p>
     </div>
     <div class="grid2">
       <div class="card">
@@ -184,10 +184,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
           <label class="field">
             <span class="lb">昵称</span>
             <input type="text" name="nick" maxlength="12" placeholder="群里怎么称呼你" autocomplete="nickname">
-          </label>
-          <label class="field">
-            <span class="lb">游戏ID（唯一，重复报不进去）</span>
-            <input type="text" name="gameId" maxlength="24" placeholder="如 Faker#12345" autocomplete="off">
           </label>
           <button class="btn primary block" type="submit" id="joinBtn">提交报名</button>
           <p class="hint" style="margin-top:10px">报名后群里所有人看到的名单都会自动更新；报错了在右边点 × 取消。</p>
@@ -383,7 +379,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
         + (showScore && p.score != null
           ? (p.scored ? '<span class="tag score">' + fmt(p.score) + ' 分</span>' : '<span class="tag un">未定分</span>')
           : '')
-        + '</div><div class="gid">' + esc(p.gameId) + '</div></div>'
+        + '</div></div>'
         + '<button class="x" data-cancel="' + esc(p.id) + '" title="取消报名">×</button>'
         + '</div>';
     });
@@ -589,19 +585,17 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       + '<span class="hint">黄色＝未定分，抽签时按 ' + fmt(cfg.defaultScore) + ' 分算</span></div>'
       + '<form id="addForm" class="setrow">'
       + '<label class="field" style="flex:1;min-width:100px"><span class="lb">昵称</span><input type="text" name="nick" maxlength="12" placeholder="昵称"></label>'
-      + '<label class="field" style="flex:1;min-width:110px"><span class="lb">游戏ID</span><input type="text" name="gameId" maxlength="24" placeholder="唯一"></label>'
       + '<label class="field" style="min-width:78px"><span class="lb">分数</span><input type="number" name="score" min="0" max="20" step="0.5" value="5"></label>'
       + '<button class="btn blue" type="submit">添加</button></form>';
 
     if (!state.players.length) {
       html += '<div class="empty">还没有人报名，可以在这里手动加</div>';
     } else {
-      html += '<div class="prow head"><span>#</span><span>昵称</span><span>游戏ID</span><span>分数</span><span></span></div>';
+      html += '<div class="prow head"><span>#</span><span>昵称</span><span>分数</span><span></span></div>';
       state.players.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (p, i) {
         html += '<div class="prow' + (p.scored ? '' : ' unscored') + '" data-pid="' + esc(p.id) + '">'
           + '<span class="num c-i">' + (i + 1) + '</span>'
           + '<input class="c-nick" data-f="nick" type="text" maxlength="12" value="' + esc(p.nick) + '">'
-          + '<input class="c-gid" data-f="gameId" type="text" maxlength="24" value="' + esc(p.gameId) + '">'
           + '<span class="scwrap c-sc"><input data-f="score" type="number" min="0" max="20" step="0.5" value="' + fmt(p.score == null ? cfg.defaultScore : p.score) + '"><span class="u">分</span></span>'
           + '<button class="x c-del" data-del="' + esc(p.id) + '" title="删除">×</button></div>';
       });
@@ -666,11 +660,10 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       e.preventDefault();
       var f = e.target;
       var nick = f.elements.nick.value.trim();
-      var gameId = f.elements.gameId.value.trim();
-      if (!nick || !gameId) { toast('昵称和游戏ID都要填', 'err'); return; }
-      api('/api/players', { method: 'POST', body: { nick: nick, gameId: gameId } })
+      if (!nick) { toast('请填昵称', 'err'); return; }
+      api('/api/players', { method: 'POST', body: { nick: nick } })
         .then(function (d) {
-          var created = d.players.filter(function (p) { return p.gameId.toLowerCase() === gameId.toLowerCase(); })[0];
+          var created = d.players.filter(function (p) { return p.nick.toLowerCase() === nick.toLowerCase(); })[0];
           apply(d);
           if (!created) return;
           return api('/api/players/' + encodeURIComponent(created.id), {
@@ -693,9 +686,6 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
           else if (f === 'nick') {
             if (!inp.value.trim()) { toast('昵称不能为空', 'err'); inp.value = p.nick; return; }
             body = { nick: inp.value.trim() };
-          } else if (f === 'gameId') {
-            if (!inp.value.trim()) { toast('游戏ID不能为空', 'err'); inp.value = p.gameId; return; }
-            body = { gameId: inp.value.trim() };
           }
           api('/api/players/' + encodeURIComponent(pid), { method: 'PATCH', body: body })
             .then(function (d) { apply(d); })
@@ -766,9 +756,9 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
   function buildCsv() {
     var rows = [];
     rows.push(['报名表']);
-    rows.push(['序号', '昵称', '游戏ID', '分数', '是否已定分', '报名时间']);
+    rows.push(['序号', '昵称', '分数', '是否已定分', '报名时间']);
     state.players.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (p, i) {
-      rows.push([i + 1, p.nick, p.gameId, p.score == null ? '' : fmt(p.score), p.scored ? '已定分' : '未定分', fmtTime(p.ts)]);
+      rows.push([i + 1, p.nick, p.score == null ? '' : fmt(p.score), p.scored ? '已定分' : '未定分', fmtTime(p.ts)]);
     });
 
     var d = state.drawResult;
@@ -776,19 +766,19 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       var st = d.stats;
       rows.push([]);
       rows.push(['分队表']);
-      rows.push(['队伍', '昵称', '游戏ID', '分数', '队伍总分', '队伍均分', '分差', '均衡度']);
+      rows.push(['队伍', '昵称', '分数', '队伍总分', '队伍均分', '分差', '均衡度']);
       d.teams.forEach(function (t) {
         var avg = t.count ? t.total / t.count : 0;
         t.players.forEach(function (p, i) {
-          rows.push([t.name, p.nick, p.gameId, p.score == null ? '' : fmt(p.score), fmt(t.total), fmt(avg),
+          rows.push([t.name, p.nick, p.score == null ? '' : fmt(p.score), fmt(t.total), fmt(avg),
             i === 0 ? fmt(st.range) : '', i === 0 ? st.rating.label.replace(/\s/g, '') : '']);
         });
       });
       if (d.bench && d.bench.length) {
         rows.push([]);
         rows.push(['候补（不参与）']);
-        rows.push(['昵称', '游戏ID', '分数']);
-        d.bench.forEach(function (p) { rows.push([p.nick, p.gameId, p.score == null ? '' : fmt(p.score)]); });
+        rows.push(['昵称', '分数']);
+        d.bench.forEach(function (p) { rows.push([p.nick, p.score == null ? '' : fmt(p.score)]); });
       }
     }
     return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
@@ -860,15 +850,12 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
       e.preventDefault();
       var f = e.target, btn = $('#joinBtn');
       var nick = f.elements.nick.value.trim();
-      var gameId = f.elements.gameId.value.trim();
       if (!nick) { toast('请填昵称', 'err'); return; }
-      if (!gameId) { toast('请填游戏ID', 'err'); return; }
       btn.disabled = true;
-      api('/api/players', { method: 'POST', body: { nick: nick, gameId: gameId } })
+      api('/api/players', { method: 'POST', body: { nick: nick } })
         .then(function (d) {
           apply(d);
           f.elements.nick.value = '';
-          f.elements.gameId.value = '';
           toast('报名成功：' + nick, 'ok');
         })
         .catch(function (e2) { toast(e2.message || '报名失败', 'err'); })
