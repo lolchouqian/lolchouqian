@@ -162,7 +162,7 @@ function teamTotalOf(team, cfg) {
   return team.reduce((s, p) => s + scoreOf(p, cfg), 0);
 }
 
-function evaluate(teams, cfg) {
+function evaluate(teams, cfg, ext) {
   const totals = teams.map((t) => teamTotalOf(t, cfg));
   const mx = Math.max.apply(null, totals);
   const mn = Math.min.apply(null, totals);
@@ -171,19 +171,81 @@ function evaluate(teams, cfg) {
   let variance = 0;
   for (let i = 0; i < totals.length; i++) variance += (totals[i] - mean) * (totals[i] - mean);
   variance = variance / totals.length;
+  const violations = ext ? countViolations(teams, cfg, ext) : 0;
   return {
     totals,
     mean,
     range: mx - mn,
     variance,
-    // 极差权重远高于方差，保证「先极差、后方差」
-    cost: (mx - mn) * 10000 + variance * 10
+    violations,
+    // 硬规则（最高分与最低分不同队）权重最高，其次极差，最后方差
+    cost: violations * 1e8 + (mx - mn) * 10000 + variance * 10
   };
 }
 
-// 蛇形：分数降序（同分随机打乱保证公平），A-B-B-A-A-B…
+/* ---------- 硬规则：最高分选手与最低分选手不能同队 ---------- */
+// 分数档位 >= 3 时：任何一队都不许同时出现「最高分档」和「最低分档」的人
+// 只有 2 档分数时（例如全队只有 5 分和 9 分）：退化为「最高分代表与最低分代表不同队」，避免与均衡目标直接冲突
+function extremesOf(items) {
+  let hi = -Infinity;
+  let lo = Infinity;
+  const set = new Set();
+  for (const it of items) {
+    if (it.score > hi) hi = it.score;
+    if (it.score < lo) lo = it.score;
+    set.add(it.score);
+  }
+  return { hi, lo, levels: set.size, strict: set.size >= 3 && hi > lo };
+}
+
+function countViolations(teams, cfg, ext) {
+  if (!(ext.hi > ext.lo)) return 0;
+  const isHi = (s) => s >= ext.hi - 1e-9;
+  const isLo = (s) => s <= ext.lo + 1e-9;
+
+  if (ext.strict) {
+    let v = 0;
+    for (const t of teams) {
+      let hasHi = false;
+      let hasLo = false;
+      for (const p of t) {
+        const s = scoreOf(p, cfg);
+        if (isHi(s)) hasHi = true;
+        if (isLo(s)) hasLo = true;
+      }
+      if (hasHi && hasLo) v++;
+    }
+    return v;
+  }
+
+  // 两档分数：只要求一名最高分和一名最低分不在同一队
+  let hiTeam = -1;
+  let loTeam = -1;
+  teams.forEach((t, i) => {
+    for (const p of t) {
+      const s = scoreOf(p, cfg);
+      if (isHi(s) && hiTeam < 0) hiTeam = i;
+      if (isLo(s) && loTeam < 0) loTeam = i;
+    }
+  });
+  return hiTeam >= 0 && hiTeam === loTeam ? 1 : 0;
+}
+
+function shuffleInPlace(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+
+function signatureOf(teams) {
+  return teams.map((t) => t.map((p) => p.id).sort().join('|')).sort().join('//');
+}
+
+// 蛇形：分数降序（同分先随机打乱保证公平），A-B-B-A-A-B…
 function serpentine(items, T) {
-  const sorted = items.slice().sort((a, b) => b.score - a.score);
+  const sorted = shuffleInPlace(items.slice()).sort((a, b) => b.score - a.score);
   const teams = Array.from({ length: T }, () => []);
   for (let k = 0; k < sorted.length; k++) {
     const round = Math.floor(k / T);
@@ -194,49 +256,66 @@ function serpentine(items, T) {
 }
 
 function randomTeams(items, T, S) {
-  const arr = items.slice();
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
-  }
+  const arr = shuffleInPlace(items.slice());
   const teams = Array.from({ length: T }, () => []);
   for (let i = 0; i < arr.length; i++) teams[Math.min(T - 1, Math.floor(i / S))].push(arr[i].p);
   return teams;
 }
 
-function runDraw(cfg, pool) {
+function runDraw(cfg, pool, avoidSig) {
   const T = cfg.teamCount;
   const S = cfg.teamSize;
   const items = pool.slice(0, T * S).map((p) => ({ p, score: scoreOf(p, cfg) }));
+  const ext = extremesOf(items);
+
   let best = null;
   let bestEval = null;
+  let sig = '';
+  // 分数相同的人随机洗牌 + 若与上次结果完全一样则重跑，保证「重新抽签会打乱同分选手」
+  for (let attempt = 0; attempt < 12; attempt++) {
+    best = null;
+    bestEval = null;
 
-  for (let r = 0; r < RESTARTS; r++) {
-    const teams = r === 0 ? serpentine(items, T) : randomTeams(items, T, S);
-    let cur = evaluate(teams, cfg);
-    let iter = 0;
+    for (let r = 0; r < RESTARTS; r++) {
+      const teams = r === 0 ? serpentine(items, T) : randomTeams(items, T, S);
+      let cur = evaluate(teams, cfg, ext);
+      let iter = 0;
 
-    while (iter < ITER_LIMIT && cur.range > 0) {
-      iter++;
-      const a = Math.floor(Math.random() * T);
-      let b = Math.floor(Math.random() * T);
-      if (a === b) continue;
-      const ta = teams[a], tb = teams[b];
-      if (!ta.length || !tb.length) continue;
-      const i = Math.floor(Math.random() * ta.length);
-      const j = Math.floor(Math.random() * tb.length);
-      const tmp = ta[i]; ta[i] = tb[j]; tb[j] = tmp;
-      const ev = evaluate(teams, cfg);
-      if (ev.cost < cur.cost - 1e-9) cur = ev;
-      else { const back = ta[i]; ta[i] = tb[j]; tb[j] = back; }
+      while (iter < ITER_LIMIT && cur.range > 0) {
+        iter++;
+        const a = Math.floor(Math.random() * T);
+        const b = Math.floor(Math.random() * T);
+        if (a === b) continue;
+        const ta = teams[a];
+        const tb = teams[b];
+        if (!ta.length || !tb.length) continue;
+        const i = Math.floor(Math.random() * ta.length);
+        const j = Math.floor(Math.random() * tb.length);
+        const tmp = ta[i]; ta[i] = tb[j]; tb[j] = tmp;
+        const ev = evaluate(teams, cfg, ext);
+        if (ev.cost < cur.cost - 1e-9) cur = ev;
+        else { const back = ta[i]; ta[i] = tb[j]; tb[j] = back; }
+      }
+
+      if (!best || cur.cost < bestEval.cost - 1e-9) {
+        bestEval = cur;
+        best = teams.map((t) => t.slice());
+      }
     }
 
-    if (!best || cur.cost < bestEval.cost - 1e-9) {
-      bestEval = cur;
-      best = teams.map((t) => t.slice());
-    }
+    sig = signatureOf(best);
+    if (!avoidSig || sig !== avoidSig) break;
   }
-  return { teams: best, eval: bestEval, restarts: RESTARTS, iterLimit: ITER_LIMIT };
+
+  return {
+    teams: best,
+    eval: bestEval,
+    restarts: RESTARTS,
+    iterLimit: ITER_LIMIT,
+    ext,
+    constraintMet: bestEval.violations === 0,
+    signature: sig
+  };
 }
 
 function rate(range, mean) {
@@ -436,7 +515,13 @@ app.post('/api/draw', (req, res) => {
 
   const pool = all.slice(0, need);
   const bench = all.slice(need);
-  const result = runDraw(cfg, pool);
+
+  // 已有结果时，重抽会避开一模一样的组合，保证同分选手被重新洗到不同队
+  let prevSig = '';
+  if (data.drawResult && data.drawResult.meta && data.drawResult.meta.signature) {
+    prevSig = data.drawResult.meta.signature;
+  }
+  const result = runDraw(cfg, pool, prevSig);
 
   const teams = result.teams.map((t, i) => {
     const members = t.map((p) => snap(p, cfg));
@@ -453,7 +538,12 @@ app.post('/api/draw', (req, res) => {
       teamSize: cfg.teamSize,
       restarts: result.restarts,
       iterLimit: result.iterLimit,
-      variance: Math.round(result.eval.variance * 100) / 100
+      variance: Math.round(result.eval.variance * 100) / 100,
+      signature: result.signature,
+      topScore: result.ext.hi,
+      lowScore: result.ext.lo,
+      extremesSeparated: result.constraintMet,
+      rule: result.ext.strict ? 'strict' : 'pair'
     }
   };
   data.config.locked = false;
