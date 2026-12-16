@@ -67,12 +67,10 @@ function clean(v, max) {
 
 function normalizePlayer(p) {
   if (!p || typeof p !== 'object') return null;
-  const gameId = clean(p.gameId, 24);
-  if (!gameId) return null;
   return {
     id: clean(p.id, 40) || newId(),
     nick: clean(p.nick, 12) || '玩家',
-    gameId,
+    gameId: clean(p.gameId, 24),
     score: clamp(p.score, 0, 20),
     scored: p.scored === true,
     ts: Number(p.ts) || Date.now()
@@ -337,15 +335,14 @@ app.get('/api/state', (req, res) => {
 app.post('/api/players', rateLimit(30, 60 * 1000), (req, res) => {
   const b = req.body || {};
   const nick = clean(b.nick, 12);
-  const gameId = clean(b.gameId, 24);
+  const gameId = clean(b.gameId, 24); // 兼容旧客户端，可为空
 
   if (!nick) return res.status(400).json({ ok: false, message: '请填写昵称' });
-  if (!gameId) return res.status(400).json({ ok: false, message: '请填写游戏ID' });
   if (data.players.length >= MAX_PLAYERS) {
     return res.status(400).json({ ok: false, message: `报名已满（上限 ${MAX_PLAYERS} 人）` });
   }
-  if (data.players.some((p) => p.gameId.toLowerCase() === gameId.toLowerCase())) {
-    return res.status(409).json({ ok: false, message: `游戏ID「${gameId}」已报名，不能重复报名` });
+  if (data.players.some((p) => p.nick.toLowerCase() === nick.toLowerCase())) {
+    return res.status(409).json({ ok: false, message: `昵称「${nick}」已报名，不能重复报名` });
   }
 
   data.players.push({
@@ -387,15 +384,13 @@ app.patch('/api/players/:id', (req, res) => {
   if (b.nick !== undefined) {
     const v = clean(b.nick, 12);
     if (!v) return res.status(400).json({ ok: false, message: '昵称不能为空' });
+    if (data.players.some((x) => x.id !== p.id && x.nick.toLowerCase() === v.toLowerCase())) {
+      return res.status(409).json({ ok: false, message: '这个昵称已有人使用' });
+    }
     p.nick = v;
   }
   if (b.gameId !== undefined) {
-    const v = clean(b.gameId, 24);
-    if (!v) return res.status(400).json({ ok: false, message: '游戏ID不能为空' });
-    if (data.players.some((x) => x.id !== p.id && x.gameId.toLowerCase() === v.toLowerCase())) {
-      return res.status(409).json({ ok: false, message: '该游戏ID已被占用' });
-    }
-    p.gameId = v;
+    p.gameId = clean(b.gameId, 24); // 兼容旧客户端，仅记录不校验
   }
   if (b.score !== undefined) {
     p.score = clamp(b.score, 0, 20);
