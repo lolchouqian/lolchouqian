@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c14">
+<title>英雄联盟内战抽签</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080c14;--panel:#0f1725;--panel2:#141f31;--line:#243349;
+  --text:#e8eef8;--muted:#8fa3bd;--gold:#c8aa6e;--gold2:#f0e0b8;
+  --blue:#2ec4d6;--red:#e05a5a;--green:#4caf7d;--orange:#e0a24a;--radius:14px;
+}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(900px 480px at 12% -10%,rgba(46,196,214,.13),transparent 60%),
+             radial-gradient(820px 420px at 92% 0%,rgba(200,170,110,.12),transparent 60%),var(--bg);
+  color:var(--text);font-size:15px;line-height:1.6;min-height:100vh;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:.4px}
+p{margin:0}
+button,input,select{font-family:inherit;font-size:15px;color:inherit}
+
+.topbar{position:sticky;top:0;z-index:40;background:rgba(8,12,20,.88);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:960px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand .mark{width:30px;height:30px;border-radius:9px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(140deg,var(--gold),#8b6f3d);color:#12100a;font-weight:800;font-size:15px}
+.brand b{font-size:15px;letter-spacing:.6px;white-space:nowrap}
+.brand span{font-size:11px;color:var(--muted);display:block;line-height:1.1}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--panel);padding:4px;border-radius:11px;border:1px solid var(--line)}
+.tab{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:8px;font-size:13.5px;font-weight:600;cursor:pointer;transition:.18s;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.on{background:linear-gradient(140deg,rgba(200,170,110,.95),rgba(160,132,78,.95));color:#15120b}
+
+main{max-width:960px;margin:0 auto;padding:18px 16px 70px}
+.view{display:none;animation:fade .2s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hero{margin:2px 0 16px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hero h1{font-size:21px;letter-spacing:1px}
+.hero p{color:var(--muted);font-size:13px;margin-top:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}
+.card{background:linear-gradient(180deg,var(--panel),#0c1320);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+.cardhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.cardhead h2{font-size:15px}
+.cardhead .spacer{margin-left:auto}
+.hint{font-size:12px;color:var(--muted);line-height:1.55}
+
+.field{display:block;margin-bottom:12px}
+.field .lb{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;font-weight:600}
+input[type=text],input[type=password],input[type=number],select{
+  width:100%;background:#0a111d;border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;transition:.16s;appearance:none}
+input:focus,select:focus{border-color:rgba(200,170,110,.65);box-shadow:0 0 0 3px rgba(200,170,110,.12)}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 20px,calc(100% - 12px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;
+  cursor:pointer;transition:.16s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:#33465f;background:#18263a}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(140deg,#d8bd84,#a8894f);color:#161208;border-color:transparent}
+.btn.blue{background:linear-gradient(140deg,#2ec4d6,#1b8b9c);color:#04161a;border-color:transparent}
+.btn.danger{background:rgba(224,90,90,.12);border-color:rgba(224,90,90,.45);color:#f0a1a1}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.count{font-size:12px;font-weight:800;color:#161208;background:linear-gradient(140deg,var(--gold2),var(--gold));padding:3px 10px;border-radius:20px}
+
+.plist{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto}
+.pitem{display:flex;align-items:center;gap:10px;background:#0b1320;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.pitem .idx{width:22px;font-size:12px;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
+.pitem .who{min-width:0;flex:1}
+.pitem .nick{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pitem .gid{font-size:11.5px;color:var(--muted);word-break:break-all}
+.tag{font-size:11px;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted);font-weight:600;white-space:nowrap}
+.tag.score{color:#161208;background:var(--gold2);border-color:transparent;font-weight:800}
+.tag.un{color:var(--orange);border-color:rgba(224,162,74,.45);background:rgba(224,162,74,.1)}
+.x{border:0;background:transparent;color:#5d708c;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}
+.x:hover{color:var(--red);background:rgba(224,90,90,.1)}
+.empty{padding:26px 10px;text-align:center;color:#5d708c;font-size:13px}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:9px;margin-bottom:14px}
+.stat{background:#0b1320;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+.stat .k{font-size:11.5px;color:var(--muted)}
+.stat .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.team{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#0b1320}
+.team .th{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,rgba(200,170,110,.16),rgba(200,170,110,0))}
+.team .th b{font-size:14.5px;letter-spacing:.5px}
+.team .th .tot{margin-left:auto;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.team .th .tot b{font-size:15px;color:var(--gold2)}
+.team .mem{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px dashed rgba(36,51,73,.6);font-size:13.5px}
+.team .mem:last-child{border-bottom:0}
+.team .mem .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .mem .s{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold2);font-size:13px}
+.badge{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:20px}
+.b-great{background:rgba(76,175,125,.16);color:#6cd39c;border:1px solid rgba(76,175,125,.45)}
+.b-good{background:rgba(46,196,214,.14);color:#57d6e4;border:1px solid rgba(46,196,214,.4)}
+.b-ok{background:rgba(224,162,74,.14);color:#e8b76a;border:1px solid rgba(224,162,74,.4)}
+.b-bad{background:rgba(224,90,90,.14);color:#f08b8b;border:1px solid rgba(224,90,90,.45)}
+
+.prow{display:grid;grid-template-columns:26px 1fr 1fr 78px 34px;gap:8px;align-items:center;padding:7px 8px;border-radius:9px;border:1px solid transparent}
+.prow.head{font-size:11.5px;color:var(--muted);font-weight:700;border-bottom:1px solid var(--line);border-radius:0;padding-bottom:6px}
+.prow+.prow{border-top:1px solid rgba(36,51,73,.5)}
+.prow.unscored{background:rgba(224,162,74,.07);border-color:rgba(224,162,74,.25)}
+.prow input{font-size:13px;padding:6px 8px}
+.prow .num{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scwrap{position:relative}
+.scwrap input{text-align:center;font-weight:800;padding-right:22px;font-variant-numeric:tabular-nums}
+.scwrap .u{position:absolute;right:6px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:13.5px;font-weight:600}
+.switch input{display:none}
+.switch i{width:40px;height:22px;border-radius:20px;background:#1b2a3f;border:1px solid var(--line);position:relative;transition:.2s}
+.switch i::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#7d8fa8;top:2px;left:2px;transition:.2s}
+.switch input:checked+i{background:rgba(200,170,110,.35);border-color:rgba(200,170,110,.6)}
+.switch input:checked+i::after{left:20px;background:var(--gold2)}
+.setrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.setrow .field{margin-bottom:0;min-width:96px}
+.divider{height:1px;background:var(--line);margin:14px 0}
+
+.mask{position:fixed;inset:0;background:rgba(4,7,12,.72);backdrop-filter:blur(4px);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.mask.on{display:flex}
+.modal{background:linear-gradient(180deg,#121c2c,#0c1320);border:1px solid var(--line);border-radius:16px;max-width:400px;width:100%;padding:20px}
+.modal h3{font-size:16px;margin-bottom:8px}
+.modal .desc{font-size:13.5px;color:var(--muted);line-height:1.65;margin-bottom:14px}
+.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:120;opacity:0;transition:.25s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{background:#152136;border:1px solid var(--line);border-left:3px solid var(--gold);padding:9px 15px;border-radius:10px;font-size:13.5px;max-width:86vw;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.toast.err{border-left-color:var(--red)}
+.toast.ok{border-left-color:var(--green)}
+#offline{display:none;background:rgba(224,90,90,.12);border-bottom:1px solid rgba(224,90,90,.4);color:#f0a1a1;font-size:12.5px;text-align:center;padding:7px 14px}
+#offline.on{display:block}
+
+@media (max-width:820px){
+  .grid2{grid-template-columns:1fr}
+  main{padding:14px 12px 60px}
+  .hero h1{font-size:19px}
+  .topbar-in{padding:8px 12px;gap:8px}
+  .tabs{margin-left:0;width:100%;justify-content:space-between}
+  .tab{flex:1;text-align:center;padding:7px 4px;font-size:13px}
+  .prow{grid-template-columns:20px 1fr 1fr;grid-template-areas:"i nick gid" "i sc del";gap:6px 8px;padding:9px 8px;background:#0b1320;border:1px solid var(--line);margin-bottom:7px;border-radius:10px}
+  .prow.head{display:none}
+  .prow .c-i{grid-area:i}.prow .c-nick{grid-area:nick}.prow .c-gid{grid-area:gid}
+  .prow .c-sc{grid-area:sc}.prow .c-del{grid-area:del;justify-self:end}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .teams{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="mark">L</div>
+      <div><b>英雄联盟内战抽签</b><span>报名 · 定分 · 一键分队</span></div>
+    </div>
+    <nav class="tabs">
+      <button class="tab on" data-view="register">报名</button>
+      <button class="tab" data-view="result">分组结果</button>
+      <button class="tab" data-view="admin">管理</button>
+    </nav>
+  </div>
+</header>
+<div id="offline">⚠️ 连不上后端服务，请检查后端是否在运行、地址是否填对（页面顶部脚本里的 LOL_API_BASE）</div>
+
+<main>
+  <!-- ============ 报名 ============ -->
+  <section class="view on" id="view-register">
+    <div class="hero">
+      <h1>内战报名</h1>
+      <p>填昵称和游戏ID就行，游戏ID不能重复。</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="cardhead"><h2>我要报名</h2></div>
+        <form id="joinForm" novalidate>
+          <label class="field">
+            <span class="lb">昵称</span>
+            <input type="text" name="nick" maxlength="12" placeholder="群里怎么称呼你" autocomplete="nickname">
+          </label>
+          <label class="field">
+            <span class="lb">游戏ID（唯一，重复报不进去）</span>
+            <input type="text" name="gameId" maxlength="24" placeholder="如 Faker#12345" autocomplete="off">
+          </label>
+          <button class="btn primary block" type="submit" id="joinBtn">提交报名</button>
+          <p class="hint" style="margin-top:10px">报名后群里所有人看到的名单都会自动更新；报错了在右边点 × 取消。</p>
+        </form>
+      </div>
+      <div class="card">
+        <div class="cardhead">
+          <h2>已报名</h2>
+          <span class="count" id="pcount">0 人</span>
+          <span class="spacer"></span>
+          <span class="hint" id="needHint"></span>
+        </div>
+        <div class="plist" id="playerList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 结果 ============ -->
+  <section class="view" id="view-result">
+    <div class="hero">
+      <div>
+        <h1>分组结果</h1>
+        <p id="resultSub">所有人只读可见</p>
+      </div>
+      <div class="row" id="resultActions" style="margin-left:auto"></div>
+    </div>
+    <div id="resultBody"></div>
+  </section>
+
+  <!-- ============ 管理 ============ -->
+  <section class="view" id="view-admin">
+    <div class="hero">
+      <h1>管理面板</h1>
+      <p>口令只防手滑，不是安全防护。</p>
+    </div>
+    <div id="adminGate"></div>
+    <div id="adminPanel" style="display:none"></div>
+  </section>
+</main>
+
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<!-- ==========================================================
+     ↓↓↓ 部署时只需要改这一行：填你的后端地址 ↓↓↓
+     ========================================================== -->
+<script>
+  window.LOL_API_BASE = "http://localhost:3000";
+</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- 后端地址 ---------------- */
+  var BASE = String(window.LOL_API_BASE || '').replace(/\/+$/, '');
+  // 本地调试可用 ?api=http://localhost:3000 临时覆盖，不用改文件
+  try {
+    var q = new URLSearchParams(location.search).get('api');
+    if (q) BASE = q.replace(/\/+$/, '');
+  } catch (e) {}
+
+  var TOKEN_KEY = 'lol_draw_token';
+  var state = { config: null, players: [], drawResult: null };
+  var token = null;
+  var loaded = false;
+  var stateRev = 0;
+  var currentView = 'register';
+  var pollTimer = null;
+
+  /* ---------------- 小工具 ---------------- */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmt(n) {
+    var v = Math.round(Number(n) * 100) / 100;
+    return (Number.isInteger(v) ? v : v.toFixed(1)).toString();
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function fmtTime(ts) {
+    var d = new Date(ts || Date.now());
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function stamp() {
+    var d = new Date();
+    return '' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes());
+  }
+
+  var toastTimer;
+  function toast(msg, type) {
+    var box = $('#toast');
+    box.innerHTML = '<div class="toast ' + (type || '') + '">' + esc(msg) + '</div>';
+    box.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.classList.remove('on'); }, 2800);
+  }
+
+  /* ---------------- API ---------------- */
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'Content-Type': 'application/json' };
+    if (token) headers['x-admin-token'] = token;
+    return fetch(BASE + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body == null ? undefined : JSON.stringify(opts.body),
+      cache: 'no-store'
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var d = {};
+        try { d = t ? JSON.parse(t) : {}; } catch (e) { d = {}; }
+        if (!r.ok) {
+          var err = new Error(d.message || ('请求失败（HTTP ' + r.status + '）'));
+          err.status = r.status;
+          throw err;
+        }
+        return d;
+      });
+    }).then(function (d) {
+      $('#offline').classList.remove('on');
+      return d;
+    }, function (e) {
+      if (!e.status) $('#offline').classList.add('on');
+      // token 过期：清掉并让用户重新登录
+      if (e.status === 401 && token && path.indexOf('/api/admin/login') < 0) {
+        token = null;
+        try { sessionStorage.removeItem(TOKEN_KEY); } catch (x) {}
+        toast('管理会话已失效，请重新登录', 'err');
+        render();
+      }
+      throw e;
+    });
+  }
+
+  function apply(d) {
+    if (!d || !d.config) return;
+    state = { config: d.config, players: d.players || [], drawResult: d.drawResult || null };
+    stateRev = d.rev || 0;
+    loaded = true;
+    render();
+  }
+
+  /* ---------------- 轮询：实时同步 ---------------- */
+  function startPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(function () {
+      if (document.hidden) return;
+      // 管理页正在输入时先不刷，避免打断打字
+      if (currentView === 'admin') {
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) return;
+      }
+      api('/api/state').then(function (d) {
+        if (!d) return;
+        // 版本号变了才重绘，避免每 3 秒闪一下
+        if (!loaded || d.rev !== stateRev) apply(d);
+      }).catch(function () {});
+    }, 3000);
+  }
+
+  /* ---------------- 视图切换 ---------------- */
+  function go(view) {
+    currentView = view;
+    ['register', 'result', 'admin'].forEach(function (v) {
+      var sec = $('#view-' + v);
+      if (sec) sec.classList.toggle('on', v === view);
+    });
+    $$('.tab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === view); });
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ---------------- 报名 ---------------- */
+  function renderRegister() {
+    var cfg = state.config || { teamCount: 2, teamSize: 5 };
+    var n = state.players.length;
+    $('#pcount').textContent = n + ' 人';
+    $('#needHint').textContent = '需要 ' + (cfg.teamCount * cfg.teamSize) + ' 人';
+
+    var list = $('#playerList');
+    if (!n) { list.innerHTML = '<div class="empty">还没有人报名，来当第一个</div>'; return; }
+
+    var showScore = cfg.showScores || !!token;
+    var html = '';
+    state.players.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (p, i) {
+      html += '<div class="pitem">'
+        + '<span class="idx">' + (i + 1) + '</span>'
+        + '<div class="who"><div class="nick"><span>' + esc(p.nick) + '</span>'
+        + (showScore && p.score != null
+          ? (p.scored ? '<span class="tag score">' + fmt(p.score) + ' 分</span>' : '<span class="tag un">未定分</span>')
+          : '')
+        + '</div><div class="gid">' + esc(p.gameId) + '</div></div>'
+        + '<button class="x" data-cancel="' + esc(p.id) + '" title="取消报名">×</button>'
+        + '</div>';
+    });
+    list.innerHTML = html;
+    $$('[data-cancel]', list).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-cancel');
+        askConfirm('取消报名', '确定取消这个人的报名吗？', function () {
+          api('/api/players/' + encodeURIComponent(id), { method: 'DELETE' })
+            .then(function (d) { apply(d); toast('已取消报名', 'ok'); })
+            .catch(function (e) { toast(e.message, 'err'); });
+        });
+      });
+    });
+  }
+
+  /* ---------------- 结果 ---------------- */
+  function statCell(k, v) { return '<div class="stat"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
+
+  function renderResult() {
+    var d = state.drawResult;
+    var cfg = state.config || {};
+    var actions = $('#resultActions');
+    var body = $('#resultBody');
+    var sub = $('#resultSub');
+    var isAdmin = !!token;
+    var showScore = cfg.showScores || isAdmin;
+
+    if (!d) {
+      sub.textContent = '所有人只读可见';
+      actions.innerHTML = '';
+      body.innerHTML = '<div class="card"><div class="empty">还没抽签。管理员请到「管理」面板定分后点抽签。</div></div>';
+      return;
+    }
+
+    sub.textContent = fmtTime(d.createdAt) + ' 生成 · ' + d.meta.teamCount + ' 队 × 每队 ' + d.meta.teamSize + ' 人'
+      + (cfg.locked ? ' · 已锁定' : '');
+
+    var acts = '<button class="btn sm" id="expText">导出文本</button>'
+      + '<button class="btn sm" id="expCsv">导出 CSV</button>'
+      + '<button class="btn sm" id="copyText">复制发群</button>';
+    if (isAdmin) {
+      acts += '<button class="btn sm blue" id="redraw"' + (cfg.locked ? ' disabled' : '') + '>重新抽签</button>'
+        + '<button class="btn sm" id="lockBtn">' + (cfg.locked ? '解锁' : '锁定结果') + '</button>'
+        + '<button class="btn sm" id="swapBtn"' + (cfg.locked ? ' disabled' : '') + '>手动交换</button>';
+    }
+    actions.innerHTML = acts;
+
+    var st = d.stats || { max: 0, min: 0, range: 0, mean: 0, ratio: 0, rating: { label: '-', level: 'ok' } };
+    var html = '<div class="stats">'
+      + statCell('队伍数', d.teams.length + ' 队')
+      + statCell('参与人数', (d.meta.teamCount * d.meta.teamSize) + ' 人' + (d.bench.length ? '（候补 ' + d.bench.length + '）' : ''))
+      + statCell('最高队分', fmt(st.max))
+      + statCell('最低队分', fmt(st.min))
+      + statCell('分差', fmt(st.range))
+      + statCell('均值', fmt(st.mean))
+      + '<div class="stat"><div class="k">均衡度</div><div class="v" style="font-size:14px;padding-top:4px">'
+      + '<span class="badge b-' + st.rating.level + '">' + esc(st.rating.label) + '</span></div></div>'
+      + '</div>';
+
+    html += '<div class="teams">';
+    d.teams.forEach(function (t) {
+      html += '<div class="team"><div class="th"><b>' + esc(t.name) + '</b>'
+        + '<span class="tot">总分 <b>' + fmt(t.total) + '</b> ｜ 均分 ' + fmt(t.count ? t.total / t.count : 0) + '</span></div>';
+      t.players.forEach(function (p) {
+        html += '<div class="mem"><span class="n">' + esc(p.nick) + '</span>'
+          + (showScore && p.score != null ? '<span class="s">' + fmt(p.score) + '</span>' : '') + '</div>';
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+
+    if (d.bench && d.bench.length) {
+      html += '<div class="card" style="margin-top:14px"><div class="cardhead"><h2>候补（不参与本次分组）</h2>'
+        + '<span class="count" style="background:#4a5a72;color:#dfe8f5">' + d.bench.length + ' 人</span></div>'
+        + '<div class="row">' + d.bench.map(function (p) {
+          return '<span class="tag">' + esc(p.nick) + (showScore && p.score != null ? ' · ' + fmt(p.score) + '分' : '') + '</span>';
+        }).join('') + '</div>'
+        + '<p class="hint" style="margin-top:8px">人数超出时，按报名先后，后报名的人自动成为候补。</p></div>';
+    }
+
+    if (isAdmin) {
+      html += '<div class="card" id="swapCard" style="margin-top:14px;display:none">'
+        + '<div class="cardhead"><h2>手动交换两人</h2><span class="spacer"></span><span class="hint">换完分差立刻重算</span></div>'
+        + '<div class="setrow">'
+        + '<label class="field" style="flex:1;min-width:180px"><span class="lb">选手 A</span><select id="selA"></select></label>'
+        + '<label class="field" style="flex:1;min-width:180px"><span class="lb">选手 B</span><select id="selB"></select></label>'
+        + '<button class="btn primary" id="doSwap">交换</button>'
+        + '</div></div>';
+    }
+
+    body.innerHTML = html;
+
+    $('#expText').addEventListener('click', function () { download(buildText(), 'LOL内战分组_' + stamp() + '.txt', 'text/plain'); });
+    $('#expCsv').addEventListener('click', function () { download(buildCsv(), 'LOL内战报名分队_' + stamp() + '.csv', 'text/csv'); });
+    $('#copyText').addEventListener('click', function () { copyText(buildText()); });
+
+    if (isAdmin) {
+      var rb = $('#redraw');
+      if (rb) rb.addEventListener('click', function () {
+        askConfirm('重新抽签', '会覆盖现在的分组，确定重抽？', doDraw);
+      });
+      $('#lockBtn').addEventListener('click', function () {
+        api('/api/config', { method: 'PUT', body: { locked: !cfg.locked } })
+          .then(function (r) { apply(r); toast(cfg.locked ? '已锁定' : '已解锁', 'ok'); })
+          .catch(function (e) { toast(e.message, 'err'); });
+      });
+      $('#swapBtn').addEventListener('click', function () {
+        var card = $('#swapCard');
+        card.style.display = card.style.display === 'none' ? 'block' : 'none';
+        if (card.style.display === 'block') fillSwap();
+      });
+      $('#doSwap').addEventListener('click', function () {
+        var a = $('#selA').value, b = $('#selB').value;
+        if (!a || !b || a === b) { toast('请选择两个不同队伍的选手', 'err'); return; }
+        api('/api/swap', { method: 'POST', body: { a: a, b: b } })
+          .then(function (r) { apply(r); toast('已交换，分差已重算', 'ok'); })
+          .catch(function (e) { toast(e.message, 'err'); });
+      });
+    }
+  }
+
+  function fillSwap() {
+    var d = state.drawResult, a = $('#selA'), b = $('#selB');
+    var opts = '';
+    d.teams.forEach(function (t) {
+      t.players.forEach(function (p) {
+        opts += '<option value="' + esc(p.id) + '">' + esc(t.name + ' · ' + p.nick + (p.score != null ? '（' + fmt(p.score) + '）' : '')) + '</option>';
+      });
+    });
+    a.innerHTML = opts; b.innerHTML = opts;
+    if (b.options.length > 1) b.selectedIndex = 1;
+  }
+
+  /* ---------------- 管理 ---------------- */
+  function renderAdmin() {
+    var gate = $('#adminGate'), panel = $('#adminPanel'), cfg = state.config || {};
+
+    if (!token) {
+      panel.style.display = 'none';
+      gate.style.display = 'block';
+      gate.innerHTML = '<div class="card" style="max-width:420px">'
+        + '<div class="cardhead"><h2>管理员登录</h2></div>'
+        + '<form id="loginForm"><label class="field"><span class="lb">管理口令</span>'
+        + '<input type="password" name="pass" placeholder="请输入口令" autocomplete="current-password"></label>'
+        + '<button class="btn primary block" type="submit">进入管理面板</button></form>'
+        + '<p class="hint" style="margin-top:12px">口令在 Railway 的 <b>ADMIN_PASS</b> 环境变量里设置，默认 lol2026。'
+        + '<br>⚠️ 它只用来防止群友误点，不是真正的权限控制。</p></div>';
+      $('#loginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var pass = e.target.elements.pass.value.trim();
+        if (!pass) { toast('请输入口令', 'err'); return; }
+        api('/api/admin/login', { method: 'POST', body: { pass: pass } }).then(function (d) {
+          token = d.token;
+          try { sessionStorage.setItem(TOKEN_KEY, token); } catch (err) {}
+          apply(d.state);
+          toast('已进入管理面板', 'ok');
+        }).catch(function (e2) { toast(e2.message || '登录失败', 'err'); });
+      });
+      return;
+    }
+
+    gate.style.display = 'none';
+    panel.style.display = 'block';
+
+    var scored = state.players.filter(function (p) { return p.scored; }).length;
+    var need = cfg.teamCount * cfg.teamSize;
+
+    var html = '<div class="stats" style="margin-bottom:14px">'
+      + statCell('报名', state.players.length + ' 人')
+      + statCell('已定分', scored + ' 人')
+      + statCell('未定分', (state.players.length - scored) + ' 人')
+      + statCell('抽签需要', need + ' 人')
+      + '<div class="stat"><div class="k">状态</div><div class="v" style="font-size:14px;padding-top:4px">'
+      + '<span class="badge ' + (cfg.locked ? 'b-ok' : 'b-great') + '">' + (cfg.locked ? '已锁定' : '可抽签') + '</span></div></div>'
+      + '</div>';
+
+    html += '<div class="card"><div class="cardhead"><h2>比赛配置</h2><span class="spacer"></span><span class="hint">改完自动保存</span></div>'
+      + '<div class="setrow">'
+      + '<label class="field"><span class="lb">队伍数</span><select id="cfgTeams">'
+      + '<option value="2"' + (cfg.teamCount === 2 ? ' selected' : '') + '>2 队</option>'
+      + '<option value="3"' + (cfg.teamCount === 3 ? ' selected' : '') + '>3 队</option></select></label>'
+      + '<label class="field"><span class="lb">每队人数</span><input type="number" id="cfgSize" min="1" max="12" step="1" value="' + cfg.teamSize + '"></label>'
+      + '<label class="field"><span class="lb">默认分</span><input type="number" id="cfgDefault" min="0" max="20" step="0.5" value="' + cfg.defaultScore + '"></label>'
+      + '<label class="switch" style="padding-bottom:9px"><input type="checkbox" id="cfgShow"' + (cfg.showScores ? ' checked' : '') + '><i></i><span>公开分数</span></label>'
+      + '</div>'
+      + '<div class="setrow">'
+      + [0, 1, 2].map(function (i) {
+        return '<label class="field" style="flex:1;min-width:96px"><span class="lb">队名 ' + (i + 1) + '</span>'
+          + '<input type="text" id="tn' + i + '" maxlength="8" value="' + esc(cfg.teamNames[i]) + '"></label>';
+      }).join('')
+      + '</div>'
+      + '<div class="row">'
+      + '<button class="btn primary" id="btnDraw">' + (state.drawResult ? '重新抽签' : '开始抽签') + '</button>'
+      + '<button class="btn" id="btnLock">' + (cfg.locked ? '解锁结果' : '锁定结果') + '</button>'
+      + '<button class="btn" id="btnAllDefault">全部按默认分</button>'
+      + '<button class="btn danger" id="btnClear" style="margin-left:auto">清空所有数据</button>'
+      + '</div>'
+      + '<p class="hint" style="margin-top:10px">抽签算法在服务器上跑：分数降序蛇形分配，再做 50 次随机重启，每次最多 5000 次交换尝试，取各队总分最平均的那一版。</p>'
+      + '</div>';
+
+    html += '<div class="card" style="margin-top:14px"><div class="cardhead"><h2>选手与定分</h2><span class="spacer"></span>'
+      + '<span class="hint">黄色＝未定分，抽签时按 ' + fmt(cfg.defaultScore) + ' 分算</span></div>'
+      + '<form id="addForm" class="setrow">'
+      + '<label class="field" style="flex:1;min-width:100px"><span class="lb">昵称</span><input type="text" name="nick" maxlength="12" placeholder="昵称"></label>'
+      + '<label class="field" style="flex:1;min-width:110px"><span class="lb">游戏ID</span><input type="text" name="gameId" maxlength="24" placeholder="唯一"></label>'
+      + '<label class="field" style="min-width:78px"><span class="lb">分数</span><input type="number" name="score" min="0" max="20" step="0.5" value="5"></label>'
+      + '<button class="btn blue" type="submit">添加</button></form>';
+
+    if (!state.players.length) {
+      html += '<div class="empty">还没有人报名，可以在这里手动加</div>';
+    } else {
+      html += '<div class="prow head"><span>#</span><span>昵称</span><span>游戏ID</span><span>分数</span><span></span></div>';
+      state.players.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (p, i) {
+        html += '<div class="prow' + (p.scored ? '' : ' unscored') + '" data-pid="' + esc(p.id) + '">'
+          + '<span class="num c-i">' + (i + 1) + '</span>'
+          + '<input class="c-nick" data-f="nick" type="text" maxlength="12" value="' + esc(p.nick) + '">'
+          + '<input class="c-gid" data-f="gameId" type="text" maxlength="24" value="' + esc(p.gameId) + '">'
+          + '<span class="scwrap c-sc"><input data-f="score" type="number" min="0" max="20" step="0.5" value="' + fmt(p.score == null ? cfg.defaultScore : p.score) + '"><span class="u">分</span></span>'
+          + '<button class="x c-del" data-del="' + esc(p.id) + '" title="删除">×</button></div>';
+      });
+    }
+
+    html += '<div class="divider"></div><div class="row">'
+      + '<button class="btn" id="btnLogout">退出管理</button>'
+      + '<span class="hint" style="align-self:center">口令在服务端环境变量 ADMIN_PASS 里改，改了重启生效。</span>'
+      + '</div></div>';
+
+    panel.innerHTML = html;
+    bindAdmin(cfg);
+  }
+
+  function bindAdmin(cfg) {
+    function putConfig(patch, cb) {
+      api('/api/config', { method: 'PUT', body: patch }).then(function (r) { apply(r); if (cb) cb(); })
+        .catch(function (e) { toast(e.message, 'err'); render(); });
+    }
+
+    $('#cfgTeams').addEventListener('change', function (e) { putConfig({ teamCount: Number(e.target.value) }); });
+    $('#cfgSize').addEventListener('change', function (e) { putConfig({ teamSize: Number(e.target.value) }); });
+    $('#cfgDefault').addEventListener('change', function (e) { putConfig({ defaultScore: Number(e.target.value) }); });
+    $('#cfgShow').addEventListener('change', function (e) { putConfig({ showScores: e.target.checked }); });
+    [0, 1, 2].forEach(function (i) {
+      $('#tn' + i).addEventListener('change', function (e) {
+        var names = [$('#tn0').value, $('#tn1').value, $('#tn2').value];
+        names[i] = e.target.value;
+        putConfig({ teamNames: names });
+      });
+    });
+
+    $('#btnDraw').addEventListener('click', function () {
+      if (state.drawResult) askConfirm('重新抽签', '会覆盖现在的分组，确定重抽？', doDraw);
+      else doDraw();
+    });
+    $('#btnLock').addEventListener('click', function () {
+      putConfig({ locked: !cfg.locked }, function () { toast(cfg.locked ? '已解锁' : '已锁定', 'ok'); });
+    });
+    $('#btnAllDefault').addEventListener('click', function () {
+      askConfirm('全部按默认分', '把所有人的分数重置为 ' + fmt(cfg.defaultScore) + ' 分（标记为未定分）？', function () {
+        var list = state.players.slice();
+        var chain = Promise.resolve();
+        list.forEach(function (p) {
+          chain = chain.then(function () {
+            return api('/api/players/' + encodeURIComponent(p.id), { method: 'PATCH', body: { score: cfg.defaultScore, scored: false } });
+          });
+        });
+        chain.then(function () { return api('/api/state'); })
+          .then(function (d) { apply(d); toast('已重置', 'ok'); })
+          .catch(function (e) { toast(e.message, 'err'); });
+      });
+    });
+    $('#btnClear').addEventListener('click', function () {
+      askConfirmTyping('清空所有数据', '报名、定分、分组结果全部删除，无法恢复。输入「清空」确认。', '清空', function () {
+        api('/api/reset', { method: 'POST' }).then(function (d) { apply(d); toast('已清空', 'ok'); })
+          .catch(function (e) { toast(e.message, 'err'); });
+      });
+    });
+
+    $('#addForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var nick = f.elements.nick.value.trim();
+      var gameId = f.elements.gameId.value.trim();
+      if (!nick || !gameId) { toast('昵称和游戏ID都要填', 'err'); return; }
+      api('/api/players', { method: 'POST', body: { nick: nick, gameId: gameId } })
+        .then(function (d) {
+          var created = d.players.filter(function (p) { return p.gameId.toLowerCase() === gameId.toLowerCase(); })[0];
+          apply(d);
+          if (!created) return;
+          return api('/api/players/' + encodeURIComponent(created.id), {
+            method: 'PATCH', body: { score: Number(f.elements.score.value) || cfg.defaultScore }
+          }).then(function (r2) { apply(r2); toast('已添加', 'ok'); });
+        })
+        .catch(function (e2) { toast(e2.message, 'err'); });
+    });
+
+    $$('#adminPanel .prow[data-pid]').forEach(function (row) {
+      var pid = row.getAttribute('data-pid');
+      var p = state.players.filter(function (x) { return x.id === pid; })[0];
+      if (!p) return;
+
+      $$('[data-f]', row).forEach(function (inp) {
+        var f = inp.getAttribute('data-f');
+        inp.addEventListener(f === 'score' ? 'change' : 'blur', function () {
+          var body = {};
+          if (f === 'score') body = { score: Number(inp.value) || cfg.defaultScore };
+          else if (f === 'nick') {
+            if (!inp.value.trim()) { toast('昵称不能为空', 'err'); inp.value = p.nick; return; }
+            body = { nick: inp.value.trim() };
+          } else if (f === 'gameId') {
+            if (!inp.value.trim()) { toast('游戏ID不能为空', 'err'); inp.value = p.gameId; return; }
+            body = { gameId: inp.value.trim() };
+          }
+          api('/api/players/' + encodeURIComponent(pid), { method: 'PATCH', body: body })
+            .then(function (d) { apply(d); })
+            .catch(function (e) { toast(e.message, 'err'); render(); });
+        });
+      });
+
+      var del = row.querySelector('[data-del]');
+      if (del) del.addEventListener('click', function () {
+        askConfirm('删除选手', '确定删除「' + p.nick + '」？', function () {
+          api('/api/players/' + encodeURIComponent(pid), { method: 'DELETE' })
+            .then(function (d) { apply(d); toast('已删除', 'ok'); })
+            .catch(function (e) { toast(e.message, 'err'); });
+        });
+      });
+    });
+
+    $('#btnLogout').addEventListener('click', function () {
+      token = null;
+      try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      render();
+      toast('已退出管理');
+    });
+  }
+
+  function doDraw() {
+    api('/api/draw', { method: 'POST' })
+      .then(function (d) {
+        apply(d);
+        go('result');
+        toast('抽签完成', 'ok');
+      })
+      .catch(function (e) { toast(e.message, 'err'); });
+  }
+
+  /* ---------------- 导出 ---------------- */
+  function buildText() {
+    var d = state.drawResult;
+    if (!d) return '还没有抽签结果';
+    var st = d.stats;
+    var L = [];
+    L.push('🏆 英雄联盟内战分组结果');
+    L.push('时间：' + fmtTime(d.createdAt));
+    L.push('配置：' + d.meta.teamCount + ' 队 × 每队 ' + d.meta.teamSize + ' 人');
+    L.push('———————————————');
+    d.teams.forEach(function (t) {
+      L.push('【' + t.name + '】总分 ' + fmt(t.total) + ' ｜ 均分 ' + fmt(t.count ? t.total / t.count : 0));
+      t.players.forEach(function (p, i) {
+        L.push('  ' + (i + 1) + '. ' + p.nick + (p.score == null ? '' : '  ' + fmt(p.score) + ' 分'));
+      });
+      L.push('');
+    });
+    if (d.bench && d.bench.length) {
+      L.push('候补：' + d.bench.map(function (p) { return p.nick; }).join('、'));
+      L.push('');
+    }
+    L.push('———————————————');
+    L.push('最高 ' + fmt(st.max) + ' ｜ 最低 ' + fmt(st.min) + ' ｜ 分差 ' + fmt(st.range) + ' ｜ 均值 ' + fmt(st.mean));
+    L.push('均衡度：' + st.rating.label.replace(/\s/g, '') + '（分差占均值 ' + (st.ratio * 100).toFixed(1) + '%）');
+    return L.join('\n');
+  }
+
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function buildCsv() {
+    var rows = [];
+    rows.push(['报名表']);
+    rows.push(['序号', '昵称', '游戏ID', '分数', '是否已定分', '报名时间']);
+    state.players.slice().sort(function (a, b) { return a.ts - b.ts; }).forEach(function (p, i) {
+      rows.push([i + 1, p.nick, p.gameId, p.score == null ? '' : fmt(p.score), p.scored ? '已定分' : '未定分', fmtTime(p.ts)]);
+    });
+
+    var d = state.drawResult;
+    if (d) {
+      var st = d.stats;
+      rows.push([]);
+      rows.push(['分队表']);
+      rows.push(['队伍', '昵称', '游戏ID', '分数', '队伍总分', '队伍均分', '分差', '均衡度']);
+      d.teams.forEach(function (t) {
+        var avg = t.count ? t.total / t.count : 0;
+        t.players.forEach(function (p, i) {
+          rows.push([t.name, p.nick, p.gameId, p.score == null ? '' : fmt(p.score), fmt(t.total), fmt(avg),
+            i === 0 ? fmt(st.range) : '', i === 0 ? st.rating.label.replace(/\s/g, '') : '']);
+        });
+      });
+      if (d.bench && d.bench.length) {
+        rows.push([]);
+        rows.push(['候补（不参与）']);
+        rows.push(['昵称', '游戏ID', '分数']);
+        d.bench.forEach(function (p) { rows.push([p.nick, p.gameId, p.score == null ? '' : fmt(p.score)]); });
+      }
+    }
+    return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+
+  function download(content, filename, mime) {
+    var blob = new Blob([content], { type: (mime || 'text/plain') + ';charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function copyText(txt) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('已复制，去群里粘贴', 'ok'); }
+      catch (e) { toast('复制失败，请用「导出文本」', 'err'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(txt).then(function () { toast('已复制，去群里粘贴', 'ok'); }, fallback);
+    } else fallback();
+  }
+
+  /* ---------------- 弹层 ---------------- */
+  var okCb = null;
+  function closeModal() { $('#mask').classList.remove('on'); okCb = null; }
+  function askConfirm(title, desc, onOk) {
+    var m = $('#modal');
+    m.innerHTML = '<h3>' + esc(title) + '</h3><div class="desc">' + esc(desc) + '</div>'
+      + '<div class="acts"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">确定</button></div>';
+    $('#mask').classList.add('on');
+    okCb = onOk;
+    $('#mNo').onclick = closeModal;
+    $('#mYes').onclick = function () { var cb = okCb; closeModal(); if (cb) cb(); };
+  }
+  function askConfirmTyping(title, desc, word, onOk) {
+    var m = $('#modal');
+    m.innerHTML = '<h3>' + esc(title) + '</h3><div class="desc">' + esc(desc) + '</div>'
+      + '<input type="text" id="mInput" placeholder="输入 ' + esc(word) + '">'
+      + '<div class="acts"><button class="btn" id="mNo">取消</button><button class="btn danger" id="mYes" disabled>确认清空</button></div>';
+    $('#mask').classList.add('on');
+    var inp = $('#mInput'), ok = $('#mYes');
+    inp.addEventListener('input', function () { ok.disabled = inp.value.trim() !== word; });
+    $('#mNo').onclick = closeModal;
+    ok.onclick = function () { closeModal(); onOk(); };
+    setTimeout(function () { inp.focus(); }, 60);
+  }
+  $('#mask').addEventListener('click', function (e) { if (e.target.id === 'mask') closeModal(); });
+
+  /* ---------------- 渲染入口 ---------------- */
+  function render() {
+    if (!loaded) return;
+    renderRegister();
+    renderResult();
+    renderAdmin();
+  }
+
+  function boot() {
+    $$('.tab').forEach(function (b) {
+      b.addEventListener('click', function () { go(b.getAttribute('data-view')); });
+    });
+
+    $('#joinForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = e.target, btn = $('#joinBtn');
+      var nick = f.elements.nick.value.trim();
+      var gameId = f.elements.gameId.value.trim();
+      if (!nick) { toast('请填昵称', 'err'); return; }
+      if (!gameId) { toast('请填游戏ID', 'err'); return; }
+      btn.disabled = true;
+      api('/api/players', { method: 'POST', body: { nick: nick, gameId: gameId } })
+        .then(function (d) {
+          apply(d);
+          f.elements.nick.value = '';
+          f.elements.gameId.value = '';
+          toast('报名成功：' + nick, 'ok');
+        })
+        .catch(function (e2) { toast(e2.message || '报名失败', 'err'); })
+        .then(function () { btn.disabled = false; });
+    });
+
+    try { token = sessionStorage.getItem(TOKEN_KEY) || null; } catch (e) {}
+
+    api('/api/state').then(function (d) { apply(d); startPolling(); })
+      .catch(function () {
+        $('#offline').classList.add('on');
+        startPolling();
+      });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) api('/api/state').then(apply).catch(function () {});
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  window.__LOL__ = { getState: function () { return state; }, text: buildText, csv: buildCsv, setToken: function (t) { token = t; } };
+})();
+</script>
+</body>
+</html>
